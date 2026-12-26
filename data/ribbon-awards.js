@@ -31,9 +31,9 @@
     cap_achievment_award: { devices: 'clasps' },
     national_commander_unit_citation_award: { devices: 'clasps' },
     unit_citation_award: { devices: 'clasps' },
-    // The builder displays each Valor award on its own bar.
+    // Silver awards get separate bars. Bronze awards share one bar with clasps.
     silver_medal_of_valor: { devices: 'separate' },
-    bronze_medal_of_valor: { devices: 'separate' },
+    bronze_medal_of_valor: { devices: 'clasps' },
     encampment_ribbon: { devices: 'clasps', per: { encampment: 1 } },
     cap_counterdrug_ribbon: { devices: 'clasps', per: { sortie: 10 } },
     homeland_security_ribbon: { devices: 'clasps', per: { sortie: 10 } },

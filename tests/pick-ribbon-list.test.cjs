@@ -143,17 +143,19 @@ test('Crisis Service stays a single checkbox even for an old repeat selection', 
   assert.deepEqual(evj("CAPUBRibbonAwards.resolve('crisis_ribbon', {awardLabel:'2nd Award'})[0].devices"), []);
 });
 
-test('Valor dropdowns add separate ribbons without clasps', () => {
+test('Valor dropdowns use separate Silver ribbons and clasps on one Bronze ribbon', () => {
   setup('blues_a');
   const p = make();
   for(const id of ['silver_medal_of_valor', 'bronze_medal_of_valor']){
-    for(const n of [2, 3, 1]){
+    for(const n of [2, 1, 3]){
       const select = p.cell(id).querySelector('select');
       select.value = ev("getRibbonAwardOptions('" + id + "')")[n].value;
       select.dispatchEvent({ type: 'change' });
       const bars = evj("CAPUBRibbonAwards.resolve('" + id + "', State.ribbonSelections." + id + ")");
-      assert.equal(bars.length, n);
-      assert.ok(bars.every(bar => !bar.devices.length));
+      const expected = id === 'bronze_medal_of_valor'
+        ? [Array(n - 1).fill('device-clasp-bronze')]
+        : Array.from({ length: n }, () => []);
+      assert.deepEqual(bars.map(bar => bar.devices), expected);
     }
   }
 });
