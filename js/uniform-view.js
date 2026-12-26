@@ -283,6 +283,7 @@
       membership: State.membership,
       grade: g,
       opt: Object.assign(opt, rackOptions(ribbons.length), {
+        miniDeviceOrientation: State.miniDeviceOrientation,
         miniStyle: State.miniMountStyle === 'holding' ? 'holding' : 'mounting'
       }),
       // The page asks for every part of the name; the first name goes to the engine only where a regulation prints it (js/garment-options.js FULL_NAME).
@@ -684,7 +685,7 @@
   async function miniMedalPreview(id, sel){
     const s = await getStore();
     const ctx = E.compose.createContext({}, s);
-    await E.compose.drawMiniMedals(ctx, buildMedals(previewItems(id, sel)), { w: 1, centerX: 0, bottomY: 0 }, { perRow: 1 });
+    await E.compose.drawMiniMedals(ctx, buildMedals(previewItems(id, sel)), { w: 1, centerX: 0, bottomY: 0 }, { perRow: 1, miniDeviceOrientation: State.miniDeviceOrientation });
     const scene = E.compose.finish(ctx, id);
     if(!scene.layers.length) return null;
     const svg = await E.renderSvg.buildSvg(scene, aid => s.entry(aid).path, { pad: 0.02 });

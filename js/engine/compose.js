@@ -470,9 +470,6 @@
     let maxBodyH = 0;
     for(const m of medals){ if(m.medal && ctx.has(m.medal)){ const s = await ctx.spec(m.medal); maxBodyH = Math.max(maxBodyH, s.h); } }
     const totalH = MINI_DRAPE.h + (maxBodyH || 0.9);
-    // Row spacing uses the tallest body in the set; the group is then placed from the medals actually
-    // drawn. How far each medal's body hangs below its drape comes from its own spec: the body's
-    // height less the ribbon_attach anchor's depth.
     const hang = new Map(), reach = new Map();
     for(const m of medals){
       let below = 0, left = 0, right = MINI_DRAPE.w;
@@ -489,18 +486,18 @@
     // the worn jacket (Doran's photo, thread L1837: row to row about 0.65 in against the ribbons' 11/16 in width; 11.2.8, 11.3).
     const rows = awards.miniMedalRows(medals, o.style || 'mounting', o.perRow);
     const lowerDevices = rows.slice(1).some(row => row.some(m => (m.devices || []).length));
-    const rowPitch = Math.max(MINI_ROW_MIN, Math.max(...[...hang.values()]) + (lowerDevices ? MINI_DEVICE_BAND : MINI_ROW_BAND));
+    // Keep the bar level and extend shorter pendants' drapes to a common baseline.
+    // Use the same height for collision checks, device clearance and the exported rack.
+    const maxHang = Math.max(...hang.values());
+    const rackRowH = MINI_DRAPE.h + maxHang;
+    const upright = (o.miniDeviceOrientation ?? ctx.build?.opt?.miniDeviceOrientation) === 'upright';
+    const rowPitch = Math.max(MINI_ROW_MIN, maxHang + (lowerDevices ? MINI_DEVICE_BAND : MINI_ROW_BAND));
     const out = awards.layoutMiniMedals(medals, {
       rowPitch,
       style: o.style, perRow: o.perRow, medalW: MINI_DRAPE.w, medalH: totalH, drapeH: MINI_DRAPE.h,
       slotW: slot.w, centerX: slot.centerX, bottomY: 0
     });
-    // The lowest row's medal bodies end exactly on the line the slot names (1/2 in above the service
-    // badge or crest, CAPR 39-1 4.2.2.4 with ICL 25-02; the men's copy is printed as 4.1.2.4 and corrected to 4.2.2.4), or the group is centred on the
-    // slot's point (the mess dress, 4.1.1.1.2.2): measured from the lowest drawn body, not the
-    // tallest body of the whole set, so a taller medal in an upper row cannot leave a gap.
-    const lowRow = out.rows.length - 1;
-    const drawnBottom = Math.max(...out.placements.filter(p => p.row === lowRow).map(p => p.y + MINI_DRAPE.h + (hang.get(p.item) || 0)));
+    const drawnBottom = Math.max(...out.placements.map(p => p.y + rackRowH));
     const drawnTop = Math.min(...out.placements.map(p => p.y));
     const shift = slot.centerY != null ? slot.centerY - (drawnTop + drawnBottom) / 2 : slot.bottomY - drawnBottom;
     for(const p of out.placements) p.y += shift;
@@ -513,7 +510,7 @@
     // try a narrower rack and measure how far the rack lies from the rest of the garment.
     let slide = 0;
     const gap = o.avoidGap != null ? o.avoidGap : 0.03;
-    const boxOf = p => { const r = reach.get(p.item) || { left: 0, right: MINI_DRAPE.w }; return { x0: p.x + r.left, x1: p.x + r.right, y0: p.y, y1: p.y + MINI_DRAPE.h + (hang.get(p.item) || 0) }; };
+    const boxOf = p => { const r = reach.get(p.item) || { left: 0, right: MINI_DRAPE.w }; return { x0: p.x + r.left, x1: p.x + r.right, y0: p.y, y1: p.y + rackRowH }; };
     if(o.report) o.report.blocked = false;
     if(o.avoid && o.avoid.length){
       const dir = o.avoidDir < 0 ? -1 : 1, maxShift = o.maxShift != null ? o.maxShift : 2.5;
@@ -530,63 +527,51 @@
     for(const d of Object.keys(sizes)) sizes[d] = { w: sizes[d].w * MINI_DEVICE_SCALE, h: sizes[d].h * MINI_DEVICE_SCALE };
     // Where each medal's drape and body lie, so the devices of a lower row go in the part of the drape the
     // rows above leave exposed: the upper rows' bodies hang over the drapes below them (11.2.8).
-    const covers = new Map();
-    for(const p of out.placements){
-      const m = p.item;
-      let x0 = p.x, x1 = p.x + MINI_DRAPE.w;
-      if(m.medal && ctx.has(m.medal)){
-        const s = await ctx.spec(m.medal);
-        const attach = core.anchor(s, 'ribbon_attach') || { x: s.w / 2, y: 0 };
-        x0 = Math.min(x0, p.x + MINI_DRAPE.w / 2 - attach.x); x1 = Math.max(x1, p.x + MINI_DRAPE.w / 2 - attach.x + s.w);
-      }
-      covers.set(p, { x0, x1, bottom: p.y + MINI_DRAPE.h + (hang.get(m) || 0) });
-    }
     const DEVICE_GAP = 0.04;
     for(const p of out.placements){
       const m = p.item;
+      const drapeH = rackRowH - hang.get(m);
       // Upper rows hang over the drapes of the rows below them, so they draw later.
       const zBase = Z.medal + (out.rows.length - 1 - p.row) * 0.1 + p.z * 0.001;
       // Ribbon drape: the ribbon artwork as a vertical strip, cut to its V point.
       if(m.ribbonAsset && ctx.has(m.ribbonAsset)){
-        const D = MINI_DRAPE;
+        const D = { ...MINI_DRAPE, h: drapeH };
         const clip = [{ x: p.x, y: p.y }, { x: p.x + D.w, y: p.y }, { x: p.x + D.w, y: p.y + D.h - D.point }, { x: p.x + D.w / 2, y: p.y + D.h }, { x: p.x, y: p.y + D.h - D.point }];
         ctx.layers.push({ type: 'asset', id: m.ribbonAsset, x: p.x, y: p.y, w: D.w, h: D.h, rotate: 0, origin: { x: p.x, y: p.y }, z: zBase, role: 'mini-drape', key: m.key, title: m.title, className: 'ribbonMini', clip });
       }
       if(m.medal && ctx.has(m.medal)){
         const s = await ctx.spec(m.medal);
         const attach = core.anchor(s, 'ribbon_attach') || { x: s.w / 2, y: 0 };
-        const at = { x: p.x + MINI_DRAPE.w / 2, y: p.y + MINI_DRAPE.h };
+        const at = { x: p.x + MINI_DRAPE.w / 2, y: p.y + drapeH };
         ctx.layers.push(Object.assign(core.placeAsset(s, { pieceAnchor: attach, at, z: zBase + 0.0005, role: 'mini-medal', key: m.key + ':medal', title: m.title }), { className: 'ribbonMini' }));
       }
-      // Devices on the drape, turned clockwise to lie vertical, precedence at the top (11.4.2). A device worn centred on
+      // Devices stack vertically in either orientation, precedence at the top.
       // the ribbon (propeller, lifesaving star) is centred vertically, its clasps below and above it.
       const own = (m.devices || []).filter(d => sizes[d]);
       const devs = m.centered ? own : awards.sortRun(own);
       // The devices go in the exposed part of the drape: from just below the lowest body of an upper
       // row that overlaps their column (plus a small gap) down to the drape's V point. With nothing
       // above, that is the whole drape.
-      const colHalf = Math.max(0, ...devs.map(d => sizes[d].h)) / 2, colX = p.x + MINI_DRAPE.w / 2;
+      const colHalf = Math.max(0, ...devs.map(d => upright ? sizes[d].w : sizes[d].h)) / 2, colX = p.x + MINI_DRAPE.w / 2;
       let exposedTop = p.y;
       for(const q of out.placements){
         if(q.row >= p.row) continue;
-        const c = covers.get(q);
-        if(c.x1 > colX - colHalf && c.x0 < colX + colHalf) exposedTop = Math.max(exposedTop, c.bottom + DEVICE_GAP);
+        const c = boxOf(q);
+        if(c.x1 > colX - colHalf && c.x0 < colX + colHalf) exposedTop = Math.max(exposedTop, c.y1 + DEVICE_GAP);
       }
       const exposedBottom = p.y + MINI_DRAPE.h - MINI_DRAPE.point;
-      // The devices lie along that exposed length by the bar's rule turned clockwise (awards.layoutDevicesAlong, 11.4.2): centred, touching,
-      // a single device or a centred one at the middle, the first clasp beside a centred device on the bottom side. Each is turned 90 degrees, so
-      // its width runs down the drape. Where less is exposed than they need, they nest rather than shrink (one size on the whole rack).
+      // Use the projected device height for the chosen rotation.
       const spanTop = Math.min(exposedTop, exposedBottom);
       const lengths = {};
-      for(const d of devs) lengths[d] = sizes[d].w;
+      for(const d of devs) lengths[d] = upright ? sizes[d].h : sizes[d].w;
       const placed = awards.layoutDevicesAlong(devs, lengths, exposedBottom - spanTop, { centered: m.centered, gap: 0.04 * MINI_DEVICE_SCALE });
       placed.forEach((d, i) => {
         const sz = sizes[d.id];
         const cx = p.x + MINI_DRAPE.w / 2, cy = spanTop + d.y;
-        ctx.layers.push({ type: 'asset', id: d.id, x: cx - sz.w / 2, y: cy - sz.h / 2, w: sz.w, h: sz.h, rotate: 90, origin: { x: cx, y: cy }, z: zBase + 0.0007, role: 'device', key: `${m.key}:device:${i}` });
+        ctx.layers.push({ type: 'asset', id: d.id, x: cx - sz.w / 2, y: cy - sz.h / 2, w: sz.w, h: sz.h, rotate: upright ? 0 : 90, origin: { x: cx, y: cy }, z: zBase + 0.0007, role: 'device', key: `${m.key}:device:${i}` });
       });
     }
-    const miniBox = core.unionBounds(out.placements.map(p => ({ x: p.x, y: p.y, w: MINI_DRAPE.w, h: p.row === lowRow ? drawnBottom + shift - p.y : MINI_DRAPE.h + (hang.get(p.item) || 0) })));
+    const miniBox = core.unionBounds(out.placements.map(p => ({ x: p.x, y: p.y, w: MINI_DRAPE.w, h: rackRowH })));
     // The highest row of medals (row 0): the first badge is centred over it, ½ inch above (4.1.1.1.3.1, 4.1.2.1.2.5).
     miniBox.topRow = core.unionBounds(out.placements.filter(p => p.row === 0).map(p => ({ x: p.x, y: p.y, w: MINI_DRAPE.w, h: MINI_DRAPE.h })));
     return miniBox;

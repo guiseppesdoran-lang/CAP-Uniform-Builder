@@ -48,6 +48,11 @@ if(removeRibbonsToggle){
   });
 }
 
+by('miniDeviceOrientation')?.addEventListener('change', e=>{
+  State.miniDeviceOrientation = e.target.value === 'upright' ? 'upright' : 'rotated';
+  renderRack();
+});
+
 const miniMountStyleSelect = by('miniMountStyle');
 if(miniMountStyleSelect){
   miniMountStyleSelect.value = State.miniMountStyle;
@@ -601,6 +606,7 @@ if(typeof buildUnitPatchSelector === 'function') buildUnitPatchSelector('');
       cadetHighestOnly: State.cadetHighestOnly,
       adultCadet: State.adultCadet,
       miniMountStyle: State.miniMountStyle,
+      miniDeviceOrientation: State.miniDeviceOrientation,
       ribbonRackLayout: State.ribbonRackLayout,
       ribbonRackArrangement: State.ribbonRackArrangement,
       ribbonRowOverrideEnabled: State.ribbonRowOverrideEnabled,
@@ -728,6 +734,7 @@ if(typeof buildUnitPatchSelector === 'function') buildUnitPatchSelector('');
     out.cadetHighestOnly = !!p.cadetHighestOnly;
     out.adultCadet = out.membership === 'cadet' && !!p.adultCadet;
     out.miniMountStyle = p.miniMountStyle === 'holding' ? 'holding' : 'mounting';
+    out.miniDeviceOrientation = p.miniDeviceOrientation === 'upright' ? 'upright' : 'rotated';
     out.ribbonRackLayout = ['3','4-left','4-center'].includes(String(p.ribbonRackLayout))
       ? String(p.ribbonRackLayout)
       : (Number(p.ribbonRackColumns) === 4 ? '4-left' : '3');
@@ -784,6 +791,7 @@ if(typeof buildUnitPatchSelector === 'function') buildUnitPatchSelector('');
     State.cadetHighestOnly = p.cadetHighestOnly;
     State.adultCadet = p.adultCadet;
     State.miniMountStyle = p.miniMountStyle;
+    State.miniDeviceOrientation = p.miniDeviceOrientation;
     State.ribbonRackLayout = p.ribbonRackLayout;
     State.ribbonRackArrangement = p.ribbonRackArrangement;
     State.ribbonRowOverrideEnabled = p.ribbonRowOverrideEnabled;
@@ -1126,4 +1134,3 @@ if(typeof buildUnitPatchSelector === 'function') buildUnitPatchSelector('');
   // Wire once after this script block has loaded.
   setTimeout(()=>{ wireV2Controls(); updateStatusPanel(); },0);
 })();
-

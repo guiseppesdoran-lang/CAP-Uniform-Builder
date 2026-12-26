@@ -79,6 +79,7 @@ const State = {
   cadetHighestOnly:false,
   adultCadet:false,
   miniMountStyle:'mounting',
+  miniDeviceOrientation:'rotated',
   ribbonRackLayout:'3', // rows of three unless the member picks four where 11.2.7 allows it
   ribbonRackArrangement:'lapel',
   ribbonRowOverrideEnabled:false,
@@ -188,4 +189,3 @@ const OFFICER_RANKS = new Set([
   "2d Lt","1st Lt","Capt","Maj","Lt Col","Col","Brig Gen","Maj Gen",
   "C/2d Lt","C/1st Lt","C/Capt","C/Maj","C/Lt Col","C/Col"
 ]);
-

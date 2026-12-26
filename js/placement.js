@@ -73,6 +73,7 @@ function updateAvailabilityUI(prevUniform){
   // Miniature medals are worn only on Mess Dress and Corporate Semi-Formal (CAPR 39-1 11.1.4).
   const miniWorn = CAPUBUniformRules.allowsMiniMedals(State.uniform);
   by('miniMountStyle')?.closest('label')?.classList.toggle('hidden', !miniWorn);
+  by('miniDeviceOrientation')?.closest('label')?.classList.toggle('hidden', !miniWorn);
 
   if(prevUniform && prevUniform!==State.uniform){
     // Convert metal/cloth counterparts while the previous selections still
@@ -197,6 +198,8 @@ function refreshUI(){
   jacketSelect.value = State.gender || '';
   const miniStyleControl = by('miniMountStyle');
   if(miniStyleControl) miniStyleControl.value = State.miniMountStyle === 'holding' ? 'holding' : 'mounting';
+  const orientation = by('miniDeviceOrientation');
+  if(orientation) orientation.value = State.miniDeviceOrientation;
   if(typeof syncAdultCadetControl === 'function') syncAdultCadetControl();
   if(typeof capubSyncSegments === 'function') capubSyncSegments();
   // Cadets only: the option to wear just the highest Cadet Program achievement ribbon.

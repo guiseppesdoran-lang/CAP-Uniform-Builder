@@ -298,6 +298,7 @@ function mcchordContinuationOptions(id){
 // Earned once: the AFOEA was awarded for one period only (ICL 18-02). The other single-looking ribbons
 // follow 39-3 6b, a bronze clasp for each later award.
 const CAPUB_SINGLE_AWARD_RIBBON_IDS = new Set([
+  'crisis_ribbon',
   'Air_Force_Organizational_Excellence_Award',
   // A JROTC/ROTC ribbon is shown once, with no devices (39-1 11.2.5).
   ...ROTC_RIBBONS.ribbons.map(r => r.id)

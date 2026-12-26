@@ -133,13 +133,29 @@ test('SAR dropdown keeps every sortie / aircrew choice and the real propeller; i
   }
 });
 
-test('a saved later Crisis Service award keeps its dropdown and devices', () => {
+test('Crisis Service stays a single checkbox even for an old repeat selection', () => {
   setup('blues_a');
-  ev(`setRibbonSelectionFromDropdown('crisis_ribbon', 'award_2', { deferRender: true })`);
-  const before = evj('State.ribbonSelections.crisis_ribbon');
+  State.ribbonSelections.crisis_ribbon = { checked: true, awardValue: 'award_2', awardLabel: '2nd Award' };
+  const cell = make().cell('crisis_ribbon');
+  assert.equal(cell.querySelector('select'), null);
+  assert.equal(cell.querySelector('.ribbonSelect').checked, true);
+  assert.equal(State.ribbonSelections.crisis_ribbon.awardValue, 'earned');
+  assert.deepEqual(evj("CAPUBRibbonAwards.resolve('crisis_ribbon', {awardLabel:'2nd Award'})[0].devices"), []);
+});
+
+test('Valor dropdowns add separate ribbons without clasps', () => {
+  setup('blues_a');
   const p = make();
-  assert.equal(p.cell('crisis_ribbon').querySelector('select').value, before.awardValue);
-  assert.deepEqual(evj('State.ribbonSelections.crisis_ribbon'), before);
+  for(const id of ['silver_medal_of_valor', 'bronze_medal_of_valor']){
+    for(const n of [2, 3, 1]){
+      const select = p.cell(id).querySelector('select');
+      select.value = ev("getRibbonAwardOptions('" + id + "')")[n].value;
+      select.dispatchEvent({ type: 'change' });
+      const bars = evj("CAPUBRibbonAwards.resolve('" + id + "', State.ribbonSelections." + id + ")");
+      assert.equal(bars.length, n);
+      assert.ok(bars.every(bar => !bar.devices.length));
+    }
+  }
 });
 
 test('the state decides the tiles: a ribbon taken off by the rules, or chosen elsewhere, shows on its tile when the lists are redrawn', () => {

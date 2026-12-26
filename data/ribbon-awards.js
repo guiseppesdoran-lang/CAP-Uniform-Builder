@@ -31,9 +31,9 @@
     cap_achievment_award: { devices: 'clasps' },
     national_commander_unit_citation_award: { devices: 'clasps' },
     unit_citation_award: { devices: 'clasps' },
-    // 6b: a repeated Medal of Valor, Silver or Bronze, is the bronze clasp on the ribbon of the first award, not a ribbon for each award.
-    silver_medal_of_valor: { devices: 'clasps' },
-    bronze_medal_of_valor: { devices: 'clasps' },
+    // The builder displays each Valor award on its own bar.
+    silver_medal_of_valor: { devices: 'separate' },
+    bronze_medal_of_valor: { devices: 'separate' },
     encampment_ribbon: { devices: 'clasps', per: { encampment: 1 } },
     cap_counterdrug_ribbon: { devices: 'clasps', per: { sortie: 10 } },
     homeland_security_ribbon: { devices: 'clasps', per: { sortie: 10 } },
@@ -48,8 +48,7 @@
     cadet_recruiter_ribbon: { devices: 'recruiter', first: 2, step: 2, silverStep: 10 },
     cap_senior_recruiter_ribbon: { devices: 'recruiter', first: 7, step: 10, silverStep: 50 },
     // 6b: subsequent awards of the same ribbon are marked by the bronze clasp; the IACE follows that rule.
-    // 21-03 para 2: one Crisis Service Ribbon is earned for each service period, and the awards of the later periods are the bronze triangle clasp on it (6b: a silver clasp for five).
-    crisis_ribbon: { devices: 'clasps' },
+    crisis_ribbon: { devices: 'clasps', once: true },
     // `once`: awarded a single time, so no clasp and no repeat count. The Cadet of the Year awards (AFA, AFSA, VFW officer and NCO) are given for one year's winner (CAPR 39-3);
     // `devices` stays for shape compatibility.
     iace_ribbon: { devices: 'clasps' },
@@ -97,7 +96,7 @@
     if((m = /mcchord_level_(\d+)/.exec(value))) return num(m[1]);
     if((m = /^find_(\d+)$/.exec(value))) return num(m[1]);
     if((m = /^count_(\d+)$/.exec(value))) return num(m[1]);
-    // A setup saved when repeated Silver Medals of Valor were separate ribbons: "silver_valor_2" ("2 Silver Medals of Valor") is two awards, so one bronze clasp (6b).
+    // Retain the count from older Silver Medal of Valor selections.
     if(id === 'silver_medal_of_valor' && ((m = /^silver_valor_(\d+)$/.exec(value)) || (m = /\b(\d+)\s+Silver\s+Medals?\b/i.exec(label)))) return Math.max(1, num(m[1]));
     if(fam.per){
       for(const key of Object.keys(fam.per)){
@@ -215,7 +214,7 @@
   const HINTS = {
     search_find_ribbon: 'A bronze clasp for each additional distress find, or for each additional 20 non-distress finds. A propeller marks a find made as aircrew (CAPR 39-3, 21d).',
     air_search_and_rescue_ribbon: 'A bronze clasp for each additional 10 sorties; the propeller marks aircrew sorties (CAPR 39-3, 21c).',
-    crisis_ribbon: 'One award for each service period; a bronze clasp marks each later one (ICL 21-03, 2).',
+    crisis_ribbon: 'Shown once in this builder, without devices.',
     iace_ribbon: 'A bronze clasp marks each later exchange (CAPR 39-3, 6b).',
     afa_award: 'Earned once, for the year as Unit Cadet of the Year; no clasp (CAPR 39-3).',
     afsa_award: 'Earned once, for the year as Unit Cadet of the Year; no clasp (CAPR 39-3).',
@@ -267,6 +266,11 @@
     if(fam.once) return one([]);
 
     switch(fam.devices){
+      case 'separate': {
+        const legacy = /^award_(\d+)$/.exec(value);
+        const count = legacy ? Number(legacy[1]) : readCount(id, value, label);
+        return Array.from({ length: Math.max(1, Math.min(84, count || 1)) }, () => ({ devices: [], centered: false }));
+      }
       case 'years': {
         const m = /(\d+)\s*years?/i.exec(label) || /years_(\d+)/.exec(value);
         const years = m ? Number(m[1]) : 2;

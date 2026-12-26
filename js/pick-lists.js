@@ -450,14 +450,6 @@
     return option.label;
   }
 
-  function ribbonSelectOnly(d, id, options){
-    // Offer the current Crisis Service period as a simple checkbox. A saved later-period award
-    // still gets the full dropdown, preserving its value and devices without changing award rules.
-    const sel = d.State.ribbonSelections[id] || {};
-    const current = sel.checked ? d.ribbonSelectionOption(id, sel.awardValue) : null;
-    return options.length === 1 || (id === 'crisis_ribbon' && (!current || current.value === options[0]?.value));
-  }
-
   // What a tap does: the ribbon on at its first choice (its basic award, or "earned") or off, the page's rules after it (the shared slot, the exclusions, the three JROTC / ROTC
   // ribbons at most, which refuses a fourth with the reason). Returns whether the ribbon is on afterwards.
   function selectRibbon(id, on, deps){
@@ -484,7 +476,7 @@
     const sel = d.State.ribbonSelections[id] || {};
     const box = el('div', 'vpControlStack');
     const options = d.ribbonOptions(id).filter(opt => opt && opt.value);
-    if(ribbonSelectOnly(d, id, options)){
+    if(options.length === 1){
       const label = el('label', 'ribbonSelectLabel');
       const input = el('input', 'ribbonSelect');
       input.setAttribute('type', 'checkbox');
